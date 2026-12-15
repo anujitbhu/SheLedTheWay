@@ -167,7 +167,7 @@ def parse_slides(pack_text):
     out, label = [], ""
     for raw in m.group(1).splitlines():
         s = raw.strip()
-        g = re.match(r"^(\d+)\.\s+(.*)", s)
+        g = re.match(r"^(\d+)\.\s*(\S.*)", s)
         if g:
             out.append(g.group(2).strip())
         elif s.lower().startswith("gold label:") and out:
