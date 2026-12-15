@@ -466,7 +466,10 @@ def board(flash=""):
     upcoming = [s for s in items if s["date"] > today]
     rr = "".join(poster_card(s, i + 1) for i, s in enumerate(recent[:16])) or '<div class="railempty">Nothing yet.</div>'
     ru = "".join(poster_card(s, i + 1) for i, s in enumerate(upcoming[:16])) or '<div class="railempty">Nothing scheduled yet.</div>'
-    body = (f'{banner}<h1>Studio</h1>'
+    todo = [s for s in items if s in need or card_status(s)[0] in ("Needs review", "Needs you")]
+    rn = "".join(poster_card(s, i + 1) for i, s in enumerate(todo))
+    needs = (f'<div class="cinema"><h2>Needs you ({len(todo)})</h2><div class="rail">{rn}</div></div>' if todo else "")
+    body = (f'{banner}<h1>Studio</h1>{needs}'
             f'<div class="cinema"><h2>Recent &amp; live</h2><div class="rail">{rr}</div>'
             f'<h2>Coming up</h2><div class="rail">{ru}</div></div>'
             f'<p class="meta">Click a story to review it scene by scene. Posters are typographic \u2014 faceless, on brand.</p>')
