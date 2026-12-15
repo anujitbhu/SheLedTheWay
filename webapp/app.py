@@ -1056,7 +1056,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403, "Bad form token; reload the page.")
         if u.path == "/review":
             msg = do_review(form)
-            return self.redirect(f"/story/{quote(form.get('date',''))}?m={quote(msg)}")
+            return self.redirect(f"/?m={quote(msg)}")
         if u.path == "/schedule":
             msg = do_schedule(form)
             return self.redirect(f"/story/{quote(form.get('date',''))}?m={quote(msg)}")
