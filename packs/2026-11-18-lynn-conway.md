@@ -4,8 +4,15 @@
 IBM fired Lynn Conway in 1968. She later helped change how engineers designed chips.
 Gold label: Lynn Conway | Chip design
 
-## Voiceover
-Yorktown Heights, 1968. Lynn Conway tells IBM she is transitioning; the company fires her. Starting over under a new identity, she rebuilds an engineering career while fearing that discovery could cost it again. At Xerox PARC, she works with Carver Mead to create scalable rules for designing VLSI chips. In 1978, Conway teaches the first VLSI design course at MIT; their textbook carries the method into classrooms. The shared process helps engineers design complex chips more efficiently. The work outlives the door IBM closed. She led the way.
+## Voiceover — synchronized to scene changes
+The timecodes mark the visual scene windows; narration is silent across the fades.
+00:00.00–00:04.50 — Yorktown Heights, 1968. Lynn Conway tells IBM she is transitioning; the company fires her.
+00:05.00–00:10.00 — Starting over under a new identity, she rebuilds an engineering career while fearing that discovery could cost it again.
+00:10.50–00:16.00 — At Xerox PARC, she works with Carver Mead to create scalable rules for designing VLSI chips.
+00:16.50–00:21.50 — In 1978, Conway teaches the first VLSI design course at MIT;
+00:22.00–00:26.50 — their textbook carries the method into classrooms.
+00:27.00–00:31.50 — The shared process helps engineers design complex chips more efficiently.
+00:32.00–00:38.00 — The work outlives the door IBM closed. She led the way.
 
 ## Caption
 Lynn Conway’s chip design work continued after IBM fired her in 1968.
