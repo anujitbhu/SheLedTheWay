@@ -243,7 +243,7 @@ def cmd_run(cfg, dry):
         if q["status"] != "Approved":
             continue
         try:
-            slot = datetime.strptime(f"{q['date']} {q['time_ist']}", "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+            slot = datetime.strptime(q['time_ist'] if len(q['time_ist']) > 5 else f"{q['date']} {q['time_ist']}", "%Y-%m-%d %H:%M").replace(tzinfo=IST)
         except ValueError:
             print(f"Skipping {q['date']}: unreadable date or time.")
             continue

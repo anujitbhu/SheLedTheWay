@@ -539,7 +539,7 @@ def story_page(date, token, flash=""):
     if s["media"]:
         q = s["queue"]
         status = q["status"] if q else "not queued"
-        when = f'{q["date"]} {q["time_ist"]} IST' if q else "-"
+        when = (q["time_ist"] if len(q["time_ist"]) > 5 else f'{q["date"]} {q["time_ist"]}') + " IST" if q else "-"
         last = s["video"]
         note = f'<p class="meta">Last decision: {E(last["decision"])} at {E(last["at_ist"])}. {E(last["note"])}</p>' if last else ""
         right.append(f'<form class="review" method="post" action="/review"><h3>Review the media</h3>'
@@ -555,7 +555,7 @@ def story_page(date, token, flash=""):
         q = s["queue"]
         right.append(f'<form class="review" method="post" action="/schedule"><h3>Posting slot</h3>'
                      f'<input type="hidden" name="csrf" value="{token}"><input type="hidden" name="date" value="{E(date)}">'
-                     f'<label class="meta">Time (IST, 24-hour) <input name="time_ist" value="{E(q["time_ist"])}" size="6" '
+                     f'<label class="meta">Slot (IST, 24-hour: HH:MM or YYYY-MM-DD HH:MM) <input name="time_ist" value="{E(q["time_ist"])}" size="16" '
                      f'pattern="[0-2][0-9]:[0-5][0-9]" required></label> '
                      f'<button class="alt">Change time</button>'
                      f'<p class="meta">Best reach in India is usually 19:00 to 21:00.</p></form>')
@@ -640,8 +640,8 @@ def do_edit(form):
 
 def do_schedule(form):
     date, t = form.get("date", ""), form.get("time_ist", "").strip()
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
-        return "Enter the time as HH:MM, for example 19:30."
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or not re.fullmatch(r"(\d{4}-\d{2}-\d{2} )?([01]\d|2[0-3]):[0-5]\d", t):
+        return "Enter HH:MM (for example 19:30) or a full slot such as 2026-12-17 19:30."
     queue = read_csv("publish/queue.csv", QUEUE_FIELDS)
     row = next((q for q in queue if q["date"] == date), None)
     if not row:
