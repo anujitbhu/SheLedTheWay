@@ -6,13 +6,13 @@ Gold label: Lynn Conway | Chip design
 
 ## Voiceover — synchronized to scene changes
 The timecodes mark the visual scene windows; narration is silent across the fades.
-00:00.00–00:04.50 — Yorktown Heights, 1968. Lynn Conway tells IBM she is transitioning; the company fires her.
-00:05.00–00:10.00 — Starting over under a new identity, she rebuilds an engineering career while fearing that discovery could cost it again.
-00:10.50–00:16.00 — At Xerox PARC, she works with Carver Mead to create scalable rules for designing VLSI chips.
-00:16.50–00:21.50 — In 1978, Conway teaches the first VLSI design course at MIT;
-00:22.00–00:26.50 — their textbook carries the method into classrooms.
-00:27.00–00:31.50 — The shared process helps engineers design complex chips more efficiently.
-00:32.00–00:38.00 — The work outlives the door IBM closed. She led the way.
+00:00.00–00:08.60 — Yorktown Heights, 1968. Lynn Conway tells IBM she is transitioning; the company fires her.
+00:08.60–00:16.20 — Starting over under a new identity, she rebuilds an engineering career while fearing that discovery could cost it again.
+00:16.20–00:23.20 — At Xerox PARC, she works with Carver Mead to create scalable rules for designing VLSI chips.
+00:23.20–00:29.40 — In 1978, Conway teaches the first VLSI design course at MIT;
+00:29.40–00:33.90 — their textbook carries the method into classrooms.
+00:33.90–00:39.20 — The shared process helps engineers design complex chips more efficiently.
+00:39.20–00:44.50 — The work outlives the door IBM closed. She led the way.
 
 ## Caption
 Lynn Conway’s chip design work continued after IBM fired her in 1968.
@@ -21,7 +21,7 @@ After telling the company she was transitioning, she lost her job and rebuilt he
 
 In 1978, she taught the first VLSI design course at MIT. Their textbook carried the method into classrooms, helping engineers design complex chips more efficiently. This story holds both parts together: the discrimination she faced and the engineering work that continued beyond it.
 
-Save this story of a career rebuilt, or send it to someone learning how chips are designed.
+Save this story of a career rebuilt, or send it to someone learning how chips are designed. AI-generated narration.
 
 #LynnConway #ChipDesign #VLSI #SheLedTheWay
 
@@ -34,6 +34,10 @@ Spoken keyword: Lynn Conway — spoken in sentence two: “Lynn Conway tells IBM
 Alt text: A deep-plum text-led cover with ivory lettering, a small gold Lynn Conway chip-design label and a simple chip-layout illustration reads, “IBM fired Lynn Conway in 1968” followed by “She later helped change how engineers designed chips.”
 Hashtags: #LynnConway #ChipDesign #VLSI #SheLedTheWay
 Search check: Caption, cover label and existing voiceover align on Lynn Conway, IBM and chip design; Google autocomplete included “lynn conway ibm.” Instagram top-result captions were unavailable this run; search volumes were not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate Conway. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led Reel in deep plum, with gold highlights and a simple chip-layout illustration. Use no AI-generated photograph; an archival image may be used only if it is properly licensed and credited.
