@@ -556,7 +556,7 @@ def story_page(date, token, flash=""):
         right.append(f'<form class="review" method="post" action="/schedule"><h3>Posting slot</h3>'
                      f'<input type="hidden" name="csrf" value="{token}"><input type="hidden" name="date" value="{E(date)}">'
                      f'<label class="meta">Slot (IST, 24-hour: HH:MM or YYYY-MM-DD HH:MM) <input name="time_ist" value="{E(q["time_ist"])}" size="16" '
-                     f'pattern="[0-2][0-9]:[0-5][0-9]" required></label> '
+                     f'pattern="([0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-2][0-9]:[0-5][0-9]" required></label> '
                      f'<button class="alt">Change time</button>'
                      f'<p class="meta">Best reach in India is usually 19:00 to 21:00.</p></form>')
     if s["log"]:
