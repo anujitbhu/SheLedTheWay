@@ -372,7 +372,7 @@ def page(title, body, flash="", authed=True):
         when = s["at"].strftime("%H:%M") if s["at"] else "-"
         mark = "" if s["ok"] else "⚠ "
         nav = (f'<a href="/">Board</a><a href="/agents">Agents</a><a href="/activity">Activity</a>'
-               f'<a href="/v2/">v2 preview</a>'
+               f'<a href="/v2/">New desk (v2)</a>'
                f'<span class="sync">{mark}{E(s["msg"])} · {when} IST</span>')
     fl = f'<div class="flash">{E(flash)}</div>' if flash else ""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -411,6 +411,49 @@ def md(text):
             close(); out.append(f"<p>{inline(line)}</p>")
     close()
     return "\n".join(out)
+
+
+def live_state(s, now_):
+    """One owner-facing status per story for /v2: (state, note)."""
+    q = s["queue"] or {}
+    qs = q.get("status", "")
+    if s["log"] or qs == "Published":
+        return "published", ""
+    if qs in ("Approved", "Publishing"):
+        slot = q["time_ist"] if len(q["time_ist"]) > 5 else f'{s["date"]} {q["time_ist"]}'
+        if slot <= now_.strftime("%Y-%m-%d %H:%M"):
+            return "scheduled", "In the publishing queue: one post every 10 minutes, oldest first."
+        return "scheduled", f"Posts on {slot} IST."
+    if qs.startswith(("Held", "Failed", "Rejected")):
+        return "problem", qs
+    if qs == "Changes requested":
+        return "changes", ""
+    if s["media"]:
+        return "video", ""
+    if s["pack"]:
+        status = s["row"].get("status", "")
+        if status == "Script approved":
+            return "rendering", ""
+        return ("changes", "") if status == "Changes requested" else ("script", "")
+    return "planned", ""
+
+
+def api_stories(token):
+    out = []
+    for s in stories():
+        state, note = live_state(s, now())
+        kind, files = s["kind"], s["media"]
+        sections = []
+        if s["pack"]:
+            _, parts = split_pack(s["pack"].read_text(encoding="utf-8"))
+            wanted = ("On-screen hook", "Slides", "One-slide text", "Voiceover", "Caption")
+            sections = [dict(title=h.split(" \u2014 ")[0], body=b) for h, b in parts
+                        if h.split(" \u2014 ")[0] in wanted]
+        log = s["log"] or {}
+        out.append(dict(date=s["date"], woman=s["row"].get("woman", ""), pillar=s["row"].get("pillar", ""),
+                        format=s["row"].get("format", ""), state=state, note=note, kind=kind, media=files,
+                        time=(s["queue"] or {}).get("time_ist", ""), link=log.get("notes", ""), sections=sections))
+    return json.dumps(dict(csrf=token, stories=out))
 
 
 def card_status(s):
@@ -1018,6 +1061,14 @@ class Handler(BaseHTTPRequestHandler):
         flash = qs.get("m", "")
         if u.path == "/v2":
             return self.redirect("/v2/")
+        if u.path == "/v2/api/stories":
+            body = api_stories(token).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(body)
         if u.path.startswith("/v2/"):
             return self.serve_v2(u.path[4:])
         if u.path in ("/", "/login"):
@@ -1059,12 +1110,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.redirect("/login")
         if not hmac.compare_digest(form.get("csrf", ""), sign("csrf:" + sess)):
             return self.send_error(403, "Bad form token; reload the page.")
+        d = form.get("date", "")
+        v2 = form.get("back") == "v2" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)
         if u.path == "/review":
             msg = do_review(form)
-            return self.redirect(f"/?m={quote(msg)}")
+            return self.redirect(f"/v2/?m={quote(msg)}#/story/{d}" if v2 else f"/?m={quote(msg)}")
         if u.path == "/schedule":
             msg = do_schedule(form)
-            return self.redirect(f"/story/{quote(form.get('date',''))}?m={quote(msg)}")
+            return self.redirect(f"/v2/?m={quote(msg)}#/story/{d}" if v2 else f"/story/{quote(d)}?m={quote(msg)}")
         if u.path == "/edit":
             msg, ok = do_edit(form)
             d = quote(form.get("date", ""))

@@ -1,0 +1,32 @@
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.chips a, .nav a, .lrow, .ccell { text-decoration: none; }
+.llist { display: grid; gap: 8px; }
+.lrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.lrow:hover { border-color: var(--gold); }
+.lrow-date, .lrow-note, .lrow-name small { font-size: 12.5px; color: var(--muted); }
+.lrow-name { font-size: 16px; font-weight: 600; }
+.lrow-name small { display: block; font-weight: 400; }
+.say { font-size: 14px !important; color: var(--ink) !important; margin: 10px 0 !important; }
+.actform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.actform textarea { flex: 1 1 100%; padding: 8px; font: inherit; }
+.actform input[name="time_ist"] { padding: 6px 8px; width: 17ch; }
+.confirm, details summary { font-size: 13px; }
+details summary { cursor: pointer; }
+.sgrid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; margin-top: 22px; }
+.sgrid video { width: 100%; background: var(--plum-deep); }
+.slides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.slides img { width: 100%; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; margin: 4px 0 18px; }
+.flashline { margin: 14px 0; padding: 12px 14px; border-left: 3px solid var(--gold); background: var(--surface); }
+.cgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cdow { font-size: 11px; color: var(--muted); padding: 4px; }
+.ccell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-height: 96px; padding: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 11px; }
+.ccell b { font-size: 13px; }
+@media (max-width: 760px) {
+  .lrow { grid-template-columns: 1fr auto; }
+  .lrow-note, .lrow-date { grid-column: 1 / -1; }
+  .sgrid { grid-template-columns: 1fr; }
+  .cgrid { grid-template-columns: 1fr; }
+  .cdow, div.ccell { display: none; }
+  .ccell { min-height: 0; }
+}
