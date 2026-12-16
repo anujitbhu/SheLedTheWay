@@ -115,8 +115,8 @@ Pause publishing at any time: `systemctl stop sltw-publish.timer`.
 The publisher refuses, and marks the row so the board shows it in red, when:
 
 - an "In the news" story was not approved on its posting day (`Held - re-approve today`): check the news that morning, then approve;
-- the slot passed more than 18 hours ago (`Held - slot missed`);
-- the format is not a Reel (`Held - format not automated`): carousels are posted by hand for now;
+- a late post is not held: it publishes on the next run, oldest slot first, one per run;
+- a carousel needs 2 to 10 slides (`Failed - media missing` otherwise);
 - an earlier run stopped half-way (`Publishing`): check Instagram by hand before doing anything, so nothing is posted twice.
 
 Reels published this way carry only the audio in the file. Instagram's music library is not available through the API.

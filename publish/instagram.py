@@ -33,7 +33,6 @@ CONF = Path(os.environ.get("SLTW_CONF_DIR", str(Path.home() / ".config" / "shele
 IST = timezone(timedelta(hours=5, minutes=30))
 QUEUE_FIELDS = ["date", "time_ist", "format", "media", "pack", "voice", "status"]
 LOG_FIELDS = ["date", "format", "media", "instagram_media_id", "published_at_ist", "notes"]
-LATE_LIMIT = timedelta(hours=18)   # an approved post this far past its slot is held, not posted
 POLL_SECONDS, POLL_TRIES = 10, 60  # wait up to 10 minutes for Instagram to process a video
 
 
@@ -163,7 +162,7 @@ def pack_parts(rel):
     text = p.read_text(encoding="utf-8")
     is_news = "in the news" in text.splitlines()[0].lower() if text else False
     m = re.search(r"^## Caption[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    caption = m.group(1).strip() if m else ""
+    caption = re.sub(r"\[\d+\]", "", m.group(1)).strip() if m else ""
     if not caption:
         raise Stop(f"No '## Caption' section in {rel}.")
     if len(caption) > 2200:
@@ -178,6 +177,18 @@ def public_url(cfg, rel):
         raise Stop("Add SLTW_PUBLIC_URL=https://<board address> to webapp.env so Instagram can fetch the video.")
     sig = hmac.new(cfg["secret"], ("pub:" + rel).encode(), hashlib.sha256).hexdigest()[:32]
     return f"{cfg['public']}/pub/{sig}/{urllib.parse.quote(rel)}"
+
+
+def jpeg_slides(pngs):
+    """Instagram takes JPEG only: write copies to <folder>/ig/ and return their repo paths."""
+    from PIL import Image
+    out = []
+    for p in pngs:
+        j = p.parent / "ig" / (p.stem + ".jpg")
+        j.parent.mkdir(exist_ok=True)
+        Image.open(p).convert("RGB").save(j, "JPEG", quality=92)
+        out.append(j.relative_to(REPO).as_posix())
+    return out
 
 
 def approved_on(date):
@@ -262,28 +273,38 @@ def cmd_run(cfg, dry):
             save(f"publish: hold {row['date']} ({status})", queue)
         return 2
 
-    if t - slot > LATE_LIMIT:
-        return hold("Held - slot missed", "approved, but its slot passed more than 18 hours ago. Set a new date or time and re-approve.")
     media = REPO / row["media"]
-    if not media.is_file():
+    reel = row["format"] == "Reel"
+    pngs = [] if reel else sorted(media.glob("*.png"))
+    if reel and not media.is_file():
         return hold("Failed - media missing", f"file {row['media']} is not in the repo.")
+    if not reel and not 2 <= len(pngs) <= 10:
+        return hold("Failed - media missing", f"{row['media']} has {len(pngs)} slides; a carousel needs 2 to 10 PNGs.")
     caption, is_news = pack_parts(row["pack"])
-    if is_news and approved_on(row["date"]) != row["date"]:
+    if is_news and approved_on(row["date"]) != t.strftime("%Y-%m-%d"):
         return hold("Held - re-approve today", "an 'In the news' story must be approved on its posting day, after you have "
                     "checked that the facts still hold.")
-    if row["format"] != "Reel":
-        return hold("Held - format not automated", f"automatic publishing handles Reels only so far; post this {row['format']} by hand.")
 
-    url = public_url(cfg, row["media"])
-    print(f"Due: {name}\n  media: {row['media']} ({media.stat().st_size // 1024} KB)\n  caption: {caption[:90]}...")
+    size = f"{media.stat().st_size // 1024} KB" if reel else f"{len(pngs)} slides"
+    print(f"Due: {name}\n  media: {row['media']} ({size})\n  caption: {caption[:90]}...")
+    url = public_url(cfg, row["media"])   # also fails early if the public address is not configured
     if dry:
         print("Dry run: nothing sent to Instagram.")
         return 0
 
     me = account(cfg)
     uid = me["user_id"]
-    box = api(cfg, "POST", f"{uid}/media", {"media_type": "REELS", "video_url": url, "caption": caption,
-                                              "share_to_feed": "true"})
+    if reel:
+        box = api(cfg, "POST", f"{uid}/media", {"media_type": "REELS", "video_url": url, "caption": caption,
+                                                  "share_to_feed": "true"})
+    else:
+        kids = []
+        for rel in jpeg_slides(pngs):
+            kid = api(cfg, "POST", f"{uid}/media", {"image_url": public_url(cfg, rel), "is_carousel_item": "true"}).get("id")
+            if not kid:
+                raise Stop(f"Instagram did not accept the slide {rel}.")
+            kids.append(kid)
+        box = api(cfg, "POST", f"{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": caption})
     cid = box.get("id")
     if not cid:
         raise Stop("Instagram did not return a container id.")
@@ -294,7 +315,7 @@ def cmd_run(cfg, dry):
         if status == "FINISHED":
             break
         if status in ("ERROR", "EXPIRED"):
-            row["status"] = "Failed - Instagram rejected video"
+            row["status"] = "Failed - Instagram rejected media"
             save(f"publish: failed {row['date']}", queue)
             raise Stop(f"Instagram could not process the video: {st.get('status', status)}")
         time.sleep(float(os.environ.get("IG_POLL_SECONDS", POLL_SECONDS)))

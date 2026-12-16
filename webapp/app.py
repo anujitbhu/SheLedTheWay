@@ -990,7 +990,9 @@ class Handler(BaseHTTPRequestHandler):
         sig, _, rel = rest.partition("/")
         rel = unquote(rel)
         want = hmac.new(SECRET, ("pub:" + rel).encode(), hashlib.sha256).hexdigest()[:32]
-        live = any(q["media"] == rel and q["status"] in ("Approved", "Publishing")
+        # a Reel is the file itself; a carousel is the JPEG copies in <folder>/ig/
+        live = any((q["media"] == rel or re.fullmatch(re.escape(q["media"].rstrip("/")) + r"/ig/\d\d\.jpg", rel))
+                   and q["status"] in ("Approved", "Publishing")
                    for q in read_csv("publish/queue.csv", QUEUE_FIELDS))
         if not (hmac.compare_digest(sig, want) and live):
             return self.send_error(404)
