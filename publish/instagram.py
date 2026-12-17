@@ -4,7 +4,7 @@
 Standard library only. Run from anywhere:
 
   python3 publish/instagram.py check      # test the connection; publishes nothing
-  python3 publish/instagram.py run        # publish at most one due, approved post
+  python3 publish/instagram.py run        # publish every due, approved post, oldest slot first
   python3 publish/instagram.py run --dry-run   # show what `run` would do
   python3 publish/instagram.py refresh    # extend the access token by 60 days
 
@@ -18,7 +18,7 @@ printed or written to the repo:
 
 Safety rules built in:
   * only rows whose status is exactly "Approved" are published
-  * one post per run; a lock file stops two runs overlapping
+  * all due posts in one run, one after another; a lock file stops two runs overlapping
   * an "In the news" story must have been approved on its posting day
   * a row is marked "Publishing" before the final call, and a row found in
     that state is never retried automatically (prevents double posts)
@@ -263,7 +263,13 @@ def cmd_run(cfg, dry):
     if not due:
         print("Nothing approved and due.")
         return 0
-    slot, row = sorted(due, key=lambda x: x[0])[0]
+    rc = 0
+    for slot, row in sorted(due, key=lambda x: x[0]):   # every due post now, oldest slot first
+        rc = max(rc, publish_one(cfg, queue, row, t, dry))
+    return rc
+
+
+def publish_one(cfg, queue, row, t, dry):
     name = f"{row['date']} {row['format']}"
 
     def hold(status, why):

@@ -1114,10 +1114,10 @@ class Handler(BaseHTTPRequestHandler):
         v2 = form.get("back") == "v2" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)
         if u.path == "/review":
             msg = do_review(form)
-            return self.redirect(f"/v2/?m={quote(msg)}#/story/{d}" if v2 else f"/?m={quote(msg)}")
+            return self.redirect(f"/v2/?m={quote(msg)}#/" if v2 else f"/?m={quote(msg)}")
         if u.path == "/schedule":
             msg = do_schedule(form)
-            return self.redirect(f"/v2/?m={quote(msg)}#/story/{d}" if v2 else f"/story/{quote(d)}?m={quote(msg)}")
+            return self.redirect(f"/v2/?m={quote(msg)}#/" if v2 else f"/story/{quote(d)}?m={quote(msg)}")
         if u.path == "/edit":
             msg, ok = do_edit(form)
             d = quote(form.get("date", ""))
