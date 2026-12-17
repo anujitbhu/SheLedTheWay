@@ -6,12 +6,12 @@ Gold label: Kalpana Chawla · NASA astronaut
 
 ## Voiceover — synchronized to scene changes
 00:00.00–00:06.00 — From Karnal to orbit: the first woman of Indian origin in space.
-00:06.00–00:11.00 — Kalpana Chawla studied aeronautical engineering at Punjab Engineering College.
-00:11.00–00:18.00 — She moved to the United States and earned a PhD in aerospace engineering in 1988.
-00:18.00–00:22.00 — NASA selected her as an astronaut in 1994.
-00:22.00–00:28.00 — In November 1997 she flew into space aboard the shuttle Columbia.
-00:28.00–00:34.00 — In 2003 she flew again. Columbia broke apart on the way home.
-00:34.00–00:41.00 — Her crew did not return, but the path she opened remains. She led the way.
+00:06.00–00:11.40 — Kalpana Chawla studied aeronautical engineering at Punjab Engineering College.
+00:11.40–00:18.40 — She moved to the United States and earned a PhD in aerospace engineering in 1988.
+00:18.40–00:22.80 — NASA selected her as an astronaut in 1994.
+00:22.80–00:28.80 — In November 1997 she flew into space aboard the shuttle Columbia.
+00:28.80–00:34.80 — In 2003 she flew again. Columbia broke apart on the way home.
+00:34.80–00:41.80 — Her crew did not return, but the path she opened remains. She led the way.
 
 ## Caption
 Kalpana Chawla, born in Karnal, was the first woman of Indian origin in space.
@@ -20,7 +20,7 @@ She studied aeronautical engineering at Punjab Engineering College, moved to the
 
 She first flew on the shuttle Columbia in November 1997. On 1 February 2003, Columbia broke apart during re-entry at the end of her second mission, and the crew was lost.
 
-Save this story of courage, or send it to a student who keeps looking up.
+Save this story of courage, or send it to a student who keeps looking up. AI-generated narration.
 
 #KalpanaChawla #NASA #WomenInSpace #SheLedTheWay
 
@@ -33,6 +33,10 @@ Spoken keyword: Kalpana Chawla, in the opening two scenes of the voiceover.
 Alt text: A deep-plum text-led cover shows the name Kalpana Chawla in ivory above the opening line, with a gold Courage tag.
 Hashtags: #KalpanaChawla #NASA #WomenInSpace #SheLedTheWay
 Search check: caption, cover and script name the same person and topic. Google suggestions and Instagram results were not checked this run; search volumes not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led Reel on plum with gold highlights; illustrated orbit arc. NASA portraits are public domain; credit NASA.
