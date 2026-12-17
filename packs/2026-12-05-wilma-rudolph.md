@@ -5,13 +5,14 @@ Polio left her in a leg brace. In 1960 she won three Olympic golds.
 Gold label: Wilma Rudolph · Olympic sprinter
 
 ## Voiceover — synchronized to scene changes
+The timecodes mark the visual scene windows; narration is silent across the fades.
 00:00.00–00:06.40 — Polio left her in a leg brace. Later, she won three Olympic golds.
 00:06.40–00:12.40 — Wilma Rudolph is born in Tennessee in 1940, one of 22 children.
-00:12.40–00:18.40 — Her family massages her weak leg. Slowly, she walks without the brace.
-00:18.40–00:24.80 — At sixteen, she runs at the Olympics and brings home a relay bronze.
-00:24.80–00:30.80 — Rome, 1960. She wins the 100 metres, the 200, and the relay.
-00:30.80–00:37.60 — Home again, she refuses a segregated parade. Her town holds its first integrated one.
-00:37.60–00:43.60 — She ran past every limit set for her. She led the way.
+00:12.40–00:18.60 — Her family massages her weak leg. Slowly, she walks without the brace.
+00:18.60–00:25.00 — At sixteen, she runs at the Olympics and brings home a relay bronze.
+00:25.00–00:32.10 — Rome, 1960. She wins the 100 metres, the 200, and the relay.
+00:32.10–00:39.30 — Home again, she refuses a segregated parade. Her town holds its first integrated one.
+00:39.30–00:45.30 — She ran past every limit set for her. She led the way.
 
 ## Caption
 Wilma Rudolph wore a leg brace after polio and went on to win three Olympic gold medals.
@@ -20,7 +21,7 @@ Born in Tennessee in 1940, one of 22 children, she had polio as a young child. A
 
 Back home in Clarksville she refused a segregated celebration, so the town held an integrated one.
 
-Save this story of perseverance, or send it to someone working through a slow recovery.
+Save this story of perseverance, or send it to someone working through a slow recovery. AI-generated narration.
 
 #WilmaRudolph #Olympics #WomenInSport #SheLedTheWay
 
@@ -33,6 +34,10 @@ Spoken keyword: Wilma Rudolph, at the start of the second scene.
 Alt text: A deep-plum cover with the name Wilma Rudolph in ivory above the text: Polio left her in a leg brace. Later, she won three Olympic golds.
 Hashtags: #WilmaRudolph #Olympics #WomenInSport #SheLedTheWay
 Search check: Caption, cover and voiceover name the same person and topic. Google suggestions and Instagram results were not checked this run; search volumes not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led Reel, deep plum and gold, rays motif. No portrait.
