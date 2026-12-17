@@ -5,13 +5,13 @@ Deaf and blind from 19 months old. In 1904 she graduated from college.
 Gold label: Helen Keller · Deafblind pioneer
 
 ## Voiceover — synchronized to scene changes
-00:00.00–00:06.00 — Deaf and blind from 19 months old. In 1904 she graduated from college.
-00:06.00–00:13.00 — Helen Keller was born in Alabama in 1880. An illness took her sight and hearing.
-00:13.00–00:19.00 — In 1887 a teacher, Anne Sullivan, arrived and spelled words into her hand.
-00:19.00–00:24.00 — At a water pump, Helen understood: everything has a name.
-00:24.00–00:28.00 — In 1900 she entered Radcliffe College.
-00:28.00–00:35.00 — Four years later she graduated with honours, the first deafblind person to earn a bachelor’s degree.
-00:35.00–00:40.00 — One word at a time. She led the way.
+00:00.00–00:06.70 — Deaf and blind from 19 months old. In 1904 she graduated from college.
+00:06.70–00:13.70 — Helen Keller was born in Alabama in 1880. An illness took her sight and hearing.
+00:13.70–00:19.70 — In 1887 a teacher, Anne Sullivan, arrived and spelled words into her hand.
+00:19.70–00:24.70 — At a water pump, Helen understood: everything has a name.
+00:24.70–00:28.70 — In 1900 she entered Radcliffe College.
+00:28.70–00:35.70 — Four years later she graduated with honours, the first deafblind person to earn a bachelor’s degree.
+00:35.70–00:40.70 — One word at a time. She led the way.
 
 ## Caption
 Helen Keller, deaf and blind from 19 months old, graduated from college in 1904.
@@ -20,7 +20,7 @@ An illness in infancy took her sight and hearing. In March 1887 Anne Sullivan ar
 
 She entered Radcliffe College in 1900 and graduated cum laude four years later, the first deafblind person to earn a bachelor of arts degree.
 
-Save this story of perseverance, or send it to a teacher who did not give up on you.
+Save this story of perseverance, or send it to a teacher who did not give up on you. AI-generated narration.
 
 #HelenKeller #Perseverance #DisabilityHistory #SheLedTheWay
 
@@ -33,6 +33,10 @@ Spoken keyword: Helen Keller, in the opening two scenes of the voiceover.
 Alt text: A deep-plum text-led cover shows the name Helen Keller in ivory above the opening line, with a gold Perseverance tag.
 Hashtags: #HelenKeller #Perseverance #DisabilityHistory #SheLedTheWay
 Search check: caption, cover and script name the same person and topic. Google suggestions and Instagram results were not checked this run; search volumes not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led Reel on plum with gold highlights; illustrated water pump. Public-domain archive photos exist; credit them.
