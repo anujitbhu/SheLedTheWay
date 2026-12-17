@@ -129,8 +129,9 @@ def slide(text, n, total, w=1080, h=1350, cover=False, name="", pillar="", label
     d = ImageDraw.Draw(img)
     cx = w // 2
     # faded index
-    big = font("pf", 340, 800)
-    d.text((30, h - 340), str(n), font=big, fill=(86, 63, 106))
+    if total > 1:
+        big = font("pf", 340, 800)
+        d.text((30, h - 340), str(n), font=big, fill=(86, 63, 106))
     # pillar tag
     if pillar and pillar != "—":
         tag(d, pillar, cx, 86, font("inter", 26, 600))
@@ -175,8 +176,54 @@ def parse_slides(pack_text):
     return out, label
 
 
+def recap_slide(block, w=1080, h=1350, motif="circuit"):
+    """One text-led slide from '## One-slide text': headline, gold label, numbered lessons, closing question."""
+    head, label, items, close = "", "", [], ""
+    for raw in block.splitlines():
+        t = raw.strip()
+        if not t:
+            continue
+        g = re.match(r"^(\d+)\.\s*(\S.*)", t)
+        if g:
+            items.append(re.sub(r"\[\d+\]", "", g.group(2)).split(":")[0].strip())
+        elif t.lower().startswith("gold label:"):
+            label = t.split(":", 1)[1].strip()
+        elif not head:
+            head = t
+        else:
+            close = t
+    img = background(w, h, seed=5, motif=motif)
+    d = ImageDraw.Draw(img)
+    cx = w // 2
+    if label:
+        tag(d, label, cx, 86, font("inter", 26, 600))
+    hf = font("pf", 62, 700)
+    y = draw_block(d, wrap(d, head, hf, w - 200), hf, cx, 190, IVORY, 78)
+    d.line([(cx - 60, y + 24), (cx + 60, y + 24)], fill=GOLD, width=3)
+    y += 90
+    nf, tf = font("pf", 72, 800), font("pf", 44, 600)
+    for i, it in enumerate(items, 1):
+        d.text((110, y - 6), str(i), font=nf, fill=GOLD)
+        y = draw_block(d, wrap(d, it, tf, w - 330), tf, 210, y + 4, IVORY, 58, center=False) + 46
+    if close:
+        cf = font("pf", 42, 600)
+        draw_block(d, wrap(d, close, cf, w - 200), cf, cx, h - 270, GOLD, 54)
+    ff = font("inter", 24, 600)
+    tag(d, "SHE LED THE WAY", cx, h - 86, ff)
+    sf = font("inter", 20, 500)
+    hd = "@sheledtheway"
+    d.text((cx - d.textlength(hd, font=sf) / 2, h - 52), hd, font=sf, fill=(150, 139, 170))
+    return img
+
+
 def carousel(pack_path, out_dir, name="", pillar="", motif="circuit"):
     text = open(pack_path, encoding="utf-8").read()
+    m = re.search(r"^## One-slide text[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if m:
+        os.makedirs(out_dir, exist_ok=True)
+        pth = os.path.join(out_dir, "01.png")
+        recap_slide(m.group(1), motif=motif).save(pth, quality=95)
+        return [pth]
     slides, label = parse_slides(text)
     if not name:
         g = re.search(r"^#\s*[\d-]+\s*\|\s*([^|]+)", text, re.M)

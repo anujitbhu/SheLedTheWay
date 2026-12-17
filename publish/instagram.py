@@ -284,8 +284,8 @@ def publish_one(cfg, queue, row, t, dry):
     pngs = [] if reel else sorted(media.glob("*.png"))
     if reel and not media.is_file():
         return hold("Failed - media missing", f"file {row['media']} is not in the repo.")
-    if not reel and not 2 <= len(pngs) <= 10:
-        return hold("Failed - media missing", f"{row['media']} has {len(pngs)} slides; a carousel needs 2 to 10 PNGs.")
+    if not reel and not 1 <= len(pngs) <= 10:
+        return hold("Failed - media missing", f"{row['media']} has {len(pngs)} slides; a carousel needs 1 to 10 PNGs.")
     caption, is_news = pack_parts(row["pack"])
     if is_news and approved_on(row["date"]) != t.strftime("%Y-%m-%d"):
         return hold("Held - re-approve today", "an 'In the news' story must be approved on its posting day, after you have "
@@ -305,12 +305,17 @@ def publish_one(cfg, queue, row, t, dry):
                                                   "share_to_feed": "true"})
     else:
         kids = []
-        for rel in jpeg_slides(pngs):
+        jpgs = jpeg_slides(pngs)
+        if len(jpgs) == 1:    # one slide (a recap) is a plain photo post, not a carousel
+            box = api(cfg, "POST", f"{uid}/media", {"image_url": public_url(cfg, jpgs[0]), "caption": caption})
+            jpgs = []
+        for rel in jpgs:
             kid = api(cfg, "POST", f"{uid}/media", {"image_url": public_url(cfg, rel), "is_carousel_item": "true"}).get("id")
             if not kid:
                 raise Stop(f"Instagram did not accept the slide {rel}.")
             kids.append(kid)
-        box = api(cfg, "POST", f"{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": caption})
+        if kids:
+            box = api(cfg, "POST", f"{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": caption})
     cid = box.get("id")
     if not cid:
         raise Stop("Instagram did not return a container id.")
