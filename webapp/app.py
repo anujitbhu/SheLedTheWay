@@ -86,7 +86,7 @@ def sync_loop():
 
 # ---------- jobs (server-side generation) ----------
 JOBS_DB = Path(os.environ.get("SLTW_JOBS_DB", str(Path.home() / ".local/share/sheledtheway/jobs.db")))
-JOB_TYPES = ("render",)
+JOB_TYPES = ("render", "answer")
 RENDER_TIMEOUT = 900
 TECH_RE = re.compile(r"\b(chip|chips|semiconductor|processor|transistor|software|computer|compiler|AMD|NVIDIA|Cisco|IBM|ARM)\b", re.I)
 
@@ -110,10 +110,12 @@ def init_jobs():
 
 
 def enqueue(jtype, date, args=None):
-    if jtype not in JOB_TYPES or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+    if jtype not in JOB_TYPES or not re.fullmatch(r"\d{4}-\d{2}-\d{2}|-", date):
         return "Bad job request."
+    a = json.dumps(args or {})
     with jdb() as c:
-        if c.execute("SELECT 1 FROM jobs WHERE type=? AND date=? AND status IN ('queued','running')", (jtype, date)).fetchone():
+        if c.execute("SELECT 1 FROM jobs WHERE type=? AND date=? AND (?='render' OR args=?) AND status IN ('queued','running')",
+                     (jtype, date, jtype, a)).fetchone():
             return f"A {jtype} job for {date} is already queued or running."
         c.execute("INSERT INTO jobs(type,date,args,created_at) VALUES(?,?,?,?)",
                   (jtype, date, json.dumps(args or {}), now().isoformat(timespec="seconds")))
@@ -192,8 +194,12 @@ def run_job(j):
         c.execute("UPDATE jobs SET status='running', started_at=? WHERE id=?", (now().isoformat(timespec="seconds"), jid))
     status, result = "done", ""
     try:
+        args = json.loads(j["args"] or "{}")
         if j["type"] == "render":
-            result = render_job(jid, j["date"], json.loads(j["args"] or "{}"))
+            result = render_job(jid, j["date"], args)
+        elif j["type"] == "answer":
+            rel = args["file"]
+            result = (answer_chat if "/chat/" in rel else answer_alternatives)(jid, rel)
     except Exception as e:
         status, result = "failed", str(e)[:300]
         job_log(jid, f"FAILED: {result}\n")
@@ -206,6 +212,7 @@ def worker_loop():
     init_jobs()
     while True:
         try:
+            scan_requests()
             with jdb() as c:
                 j = c.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
             if j:
@@ -260,6 +267,154 @@ def do_render(form):
     d = form.get("date", "")
     args = {"motif": form["motif"]} if form.get("motif") in ("rays", "circuit") else {}
     return enqueue("render", d, args)
+
+
+# ---------- local-LLM answers for the owner's board requests ----------
+# Model: Phoneme AI gateway (llama3.2:3b, CPU, 4096-token context, 1024-token output). Prompts are kept short;
+# one generation per call; options are checked against the pack so the small model cannot invent figures.
+LLM_ENV = Path.home() / ".config/sheledtheway/llm.env"
+SECTION_RULES = {
+    "On-screen hook": "At most two short sentences (about 15 words). Works with sound off. True to the story.",
+    "Slides": "The full numbered slide list, one beat per slide, in the same format as the current text.",
+    "Voiceover": "80 to 100 words in the same line format as the current text. Ends with \"She led the way.\" Her full name appears in the first two sentences.",
+    "Caption": "Keyword-first opening within 125 characters, a save/send line, then 3 to 5 hashtags.",
+    "SEO": "The full SEO block in the same field format as the current text.",
+    "Visual notes": "Concrete visual direction that follows the brand kit.",
+}
+FACT_RULES = ("Never invent a fact, quote, date or number: use only what the pack says. Keep 'interim' as 'interim'. "
+              "No net-worth figures. Do not add disputes or claims that are not in the pack.")
+
+
+def llm_cfg():
+    cfg = {}
+    if LLM_ENV.is_file():
+        for line in LLM_ENV.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                cfg[k.strip()] = v.strip()
+    return (cfg.get("LLM_API_KEY", ""), cfg.get("LLM_MODEL", "llama3.2:3b"),
+            cfg.get("LLM_BASE_URL", "https://ai.phoneme.in/v1").rstrip("/"))
+
+
+def llm(system, user, max_tokens=900, temperature=0.7):
+    import urllib.error, urllib.request
+    key, model, base = llm_cfg()
+    if not key:
+        raise RuntimeError("LLM key not configured (~/.config/sheledtheway/llm.env)")
+    body = json.dumps({"model": model, "stream": False, "max_tokens": max_tokens, "temperature": temperature,
+                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
+    for attempt in range(4):
+        req = urllib.request.Request(base + "/chat/completions", data=body, method="POST",
+                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)["choices"][0]["message"]["content"].strip()
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 502) and attempt < 3:  # busy or backend hiccup: wait and retry
+                time.sleep(20 * (attempt + 1))
+                continue
+            raise RuntimeError(f"LLM API HTTP {e.code}")
+    raise RuntimeError("LLM API busy")
+
+
+def _read(rel, limit=None):
+    p = (REPO / rel).resolve()
+    if REPO.resolve() not in p.parents or not p.is_file():
+        raise RuntimeError(f"bad path {rel}")
+    t = p.read_text(encoding="utf-8")
+    return t[:limit] if limit else t
+
+
+BIG_NUM = re.compile(r"\d{3,}|\d+[.,]\d+")
+
+
+def unsupported_numbers(option, source):
+    """Figures and years in the option that the pack, current text or instruction never mention."""
+    known = {m.replace(",", "") for m in BIG_NUM.findall(source)}
+    return sorted({m for m in BIG_NUM.findall(option) if m.replace(",", "") not in known})
+
+
+def answer_alternatives(jid, rel):
+    r = json.loads(_read(rel))
+    if r.get("status") != "pending":
+        return "already answered"
+    if not re.fullmatch(r"packs/[\w.-]+\.md", r.get("pack", "")):
+        raise RuntimeError("request has bad pack path")
+    section = r.get("section", "")
+    rule = SECTION_RULES.get(section, "A complete replacement for the current text, same format.")
+    pack = _read(r["pack"], 5500)
+    brand = _read("brand/brand-kit.md", 1800)
+    source = pack + " " + r.get("current", "") + " " + (r.get("instruction") or "")
+    system = ("You write one part of a short-form post about a real woman for the SheLedTheWay channel. "
+              f"{FACT_RULES} Reply with only the replacement text for the section: no preface, no notes, no quotes around it.")
+    angles = ["Make it tighter and punchier than the current text.",
+              "Lead with a different detail from the pack than the current text does.",
+              "Make it warmer and more human, still strictly factual."]
+    owner = (r.get("instruction") or "").strip()
+    options, notes = [], []
+    for i, angle in enumerate(angles):
+        task = owner if owner else angle
+        user = (f"BRAND KIT:\n{brand}\n\nPACK:\n{pack}\n\nSECTION TO REWRITE: {section}\nRULES FOR THIS SECTION: {rule}\n"
+                f"CURRENT TEXT:\n{r.get('current', '')}\n\nOWNER INSTRUCTION / ANGLE (variant {i+1} of 3): {task}\n\nWrite the new {section} now.")
+        for attempt in range(3):
+            out = llm(system, user, temperature=0.6 + 0.15 * i + 0.1 * attempt)
+            bad = unsupported_numbers(out, source)
+            if out and not bad and out.strip() != r.get("current", "").strip() and out not in options:
+                options.append(out)
+                break
+            job_log(jid, f"variant {i+1} try {attempt+1} rejected" + (f" (numbers not in pack: {', '.join(bad)})" if bad else "") + "\n")
+    if not options:
+        raise RuntimeError("model produced no usable option")
+    if len(options) < 3:
+        notes.append(f"Only {len(options)} of 3 options passed the fact check; the others used figures that are not in the pack.")
+    r["options"] = options
+    if notes:
+        r["note"] = " ".join(notes)
+    r["status"] = "answered"
+    (REPO / rel).write_text(json.dumps(r, indent=2, ensure_ascii=False), encoding="utf-8")
+    job_log(jid, commit_push(f"answer: {r.get('date')} {section} alternatives", [rel]) + "\n")
+    return f"{len(options)} options for {section}"
+
+
+def answer_chat(jid, rel):
+    c = json.loads(_read(rel))
+    if c.get("status") != "pending":
+        return "already answered"
+    if not re.fullmatch(r"agents/[\w.-]+\.md", c.get("agent", "")):
+        raise RuntimeError("chat has bad agent path")
+    sop = _read(c["agent"], 3500)
+    system = ("You are a SheLedTheWay content agent talking with the owner about how you work. Answer plainly and briefly in the first person. "
+              "You cannot change your own instructions. If the owner wants a change, say exactly what you would change and tell them to edit it on the Agents page. "
+              "Never agree to weaken fact-check, child-safety or search (SEO) rules.")
+    convo = "\n".join(f"{m.get('role')}: {m.get('text')}" for m in c.get("messages", [])[-6:])
+    out = llm(system, f"YOUR CURRENT INSTRUCTIONS ({c['agent']}):\n{sop}\n\nCONVERSATION:\n{convo}\n\nReply to the owner's last message.", max_tokens=600)
+    c["messages"].append({"role": "agent", "text": out or "(no reply)", "at": now().strftime("%Y-%m-%d %H:%M")})
+    c["status"] = "answered"
+    (REPO / rel).write_text(json.dumps(c, indent=2, ensure_ascii=False), encoding="utf-8")
+    job_log(jid, commit_push(f"chat: {Path(rel).stem} reply", [rel]) + "\n")
+    return "replied"
+
+
+def scan_requests():
+    """Queue an answer job for every pending board request (three failures: leave it, /jobs shows why)."""
+    d = REPO / REQ_DIR
+    if not d.is_dir():
+        return
+    for p in list(d.glob("*.json")) + list((d / "chat").glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if r.get("status") != "pending":
+            continue
+        rel = str(p.relative_to(REPO))
+        args = json.dumps({"file": rel})
+        with jdb() as c:
+            fails = c.execute("SELECT COUNT(*) FROM jobs WHERE type='answer' AND args=? AND status='failed'", (args,)).fetchone()[0]
+            recent = c.execute("SELECT 1 FROM jobs WHERE type='answer' AND args=? AND created_at > ?", (
+                args, (now() - timedelta(minutes=10)).isoformat(timespec="seconds"))).fetchone()
+        if fails < 3 and not recent:
+            enqueue("answer", r.get("date") or "-", {"file": rel})
 
 
 # ---------- data ----------
