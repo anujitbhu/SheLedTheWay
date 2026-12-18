@@ -12,7 +12,7 @@ Settings come from the environment (see webapp/DEPLOY.md):
   SLTW_PORT      port on 127.0.0.1 (default 8787)
   SLTW_GIT_SYNC  "0" turns off git pull/commit/push (for local testing)
 """
-import csv, hashlib, hmac, html, io, json, mimetypes, os, re, subprocess, sys, threading, time
+import csv, hashlib, hmac, html, io, json, mimetypes, os, re, sqlite3, subprocess, sys, threading, time
 from datetime import datetime, timedelta, timezone
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -82,6 +82,184 @@ def sync_loop():
             with GIT_LOCK:  # let any save in progress finish, then let systemd restart us
                 os._exit(3)
         time.sleep(120)
+
+
+# ---------- jobs (server-side generation) ----------
+JOBS_DB = Path(os.environ.get("SLTW_JOBS_DB", str(Path.home() / ".local/share/sheledtheway/jobs.db")))
+JOB_TYPES = ("render",)
+RENDER_TIMEOUT = 900
+TECH_RE = re.compile(r"\b(chip|chips|semiconductor|processor|transistor|software|computer|compiler|AMD|NVIDIA|Cisco|IBM|ARM)\b", re.I)
+
+
+def jdb():
+    JOBS_DB.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(JOBS_DB, timeout=30)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def init_jobs():
+    with jdb() as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS jobs(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT, date TEXT, args TEXT DEFAULT '{}',
+            status TEXT DEFAULT 'queued', log TEXT DEFAULT '', result TEXT DEFAULT '',
+            created_at TEXT, started_at TEXT, finished_at TEXT)""")
+        # a job left 'running' by a restart cannot be resumed: mark it failed, owner can re-queue
+        c.execute("UPDATE jobs SET status='failed', finished_at=?, log=log||'\n[interrupted by restart]' WHERE status='running'",
+                  (now().isoformat(timespec="seconds"),))
+
+
+def enqueue(jtype, date, args=None):
+    if jtype not in JOB_TYPES or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return "Bad job request."
+    with jdb() as c:
+        if c.execute("SELECT 1 FROM jobs WHERE type=? AND date=? AND status IN ('queued','running')", (jtype, date)).fetchone():
+            return f"A {jtype} job for {date} is already queued or running."
+        c.execute("INSERT INTO jobs(type,date,args,created_at) VALUES(?,?,?,?)",
+                  (jtype, date, json.dumps(args or {}), now().isoformat(timespec="seconds")))
+    return f"{jtype.capitalize()} queued for {date}."
+
+
+def job_log(jid, text):
+    with jdb() as c:
+        c.execute("UPDATE jobs SET log=log||? WHERE id=?", (text, jid))
+
+
+def render_job(jid, date, args):
+    """Render a story's media from its approved pack. Ends at 'Awaiting approval'; never approves."""
+    pull()
+    st = next((x for x in stories() if x["date"] == date), None)
+    if not st or not st["pack"]:
+        raise RuntimeError("no pack for this date")
+    q = st["queue"]
+    if q and q["status"] in ("Approved", "Publishing", "Published", "Held"):
+        raise RuntimeError(f"queue status is {q['status']}; refusing to overwrite live or approved media")
+    script_ok = st["script"] and st["script"]["decision"] == "Approved"
+    if not (script_ok or (q and q["status"] == "Changes requested")):
+        raise RuntimeError("script is not approved and no media changes were requested")
+    pack = st["pack"]
+    stem = pack.stem
+    fmt = st["row"].get("format", "")
+    if fmt == "Reel":
+        out_rel = f"reels/{stem}.mp4"
+        out = REPO / out_rel
+        if out.exists():
+            drafts = REPO / "reels/drafts"
+            drafts.mkdir(parents=True, exist_ok=True)
+            out.replace(drafts / f"{stem}-{now().strftime('%Y%m%d-%H%M%S')}.mp4")
+        cmd = [sys.executable, "render/cine.py", "reel", str(pack.relative_to(REPO)), out_rel]
+        commit_paths = [out_rel]
+    else:
+        out_rel = f"carousels/{stem}"
+        out = REPO / out_rel
+        for old in out.glob("*.png"):  # stale slides must not survive a shorter re-render
+            old.unlink()
+        motif = args.get("motif") or ("circuit" if TECH_RE.search(st["text"][:800]) else "rays")
+        if motif not in ("circuit", "rays"):
+            motif = "rays"
+        cmd = [sys.executable, "render/cine.py", "carousel", str(pack.relative_to(REPO)), out_rel + "/", "--motif", motif]
+        commit_paths = [out_rel]
+    job_log(jid, "$ " + " ".join(cmd) + "\n")
+    p = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=RENDER_TIMEOUT)
+    job_log(jid, (p.stdout + p.stderr)[-3000:])
+    if p.returncode != 0:
+        raise RuntimeError(f"renderer exited {p.returncode}")
+    if fmt == "Reel":
+        if not out.is_file() or out.stat().st_size < 100_000:
+            raise RuntimeError("renderer produced no usable mp4")
+    else:
+        n = len(list(out.glob("*.png")))
+        if n < 1:
+            raise RuntimeError("renderer produced no slides")
+        job_log(jid, f"{n} slide(s) written\n")
+    pull()
+    queue = read_csv("publish/queue.csv", QUEUE_FIELDS)
+    row = next((r for r in queue if r["date"] == date), None)
+    if not row:
+        row = dict(date=date, time_ist="19:30", format="", media="", pack="", voice="no", status="")
+        queue.append(row)
+    row.update(format="Reel" if fmt == "Reel" else "Carousel", media=out_rel,
+               pack=str(pack.relative_to(REPO)), voice="no", status="Awaiting approval")
+    write_csv("publish/queue.csv", QUEUE_FIELDS, queue)
+    msg = commit_push(f"video: {date} {stem[11:]}", ["publish/queue.csv"] + commit_paths)
+    job_log(jid, msg + "\n")
+    return out_rel
+
+
+def run_job(j):
+    jid = j["id"]
+    with jdb() as c:
+        c.execute("UPDATE jobs SET status='running', started_at=? WHERE id=?", (now().isoformat(timespec="seconds"), jid))
+    status, result = "done", ""
+    try:
+        if j["type"] == "render":
+            result = render_job(jid, j["date"], json.loads(j["args"] or "{}"))
+    except Exception as e:
+        status, result = "failed", str(e)[:300]
+        job_log(jid, f"FAILED: {result}\n")
+    with jdb() as c:
+        c.execute("UPDATE jobs SET status=?, result=?, finished_at=? WHERE id=?",
+                  (status, result, now().isoformat(timespec="seconds"), jid))
+
+
+def worker_loop():
+    init_jobs()
+    while True:
+        try:
+            with jdb() as c:
+                j = c.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+            if j:
+                run_job(j)
+                continue
+        except Exception as e:
+            sys.stderr.write(f"worker error: {e}\n")
+        time.sleep(3)
+
+
+def jobs_page(jid=None):
+    with jdb() as c:
+        if jid:
+            j = c.execute("SELECT * FROM jobs WHERE id=?", (jid,)).fetchone()
+            if not j:
+                return None
+            body = (f'<h1>Job {j["id"]}: {E(j["type"])} {E(j["date"])}</h1>'
+                    f'<p class="meta">{E(j["status"])} · created {E(j["created_at"] or "")} · finished {E(j["finished_at"] or "-")}</p>'
+                    f'<pre style="white-space:pre-wrap;background:#161018;color:#eee;padding:12px;border-radius:6px">{E(j["log"] or "(no output yet)")}</pre>'
+                    f'<p><a class="btn" href="/jobs">All jobs</a></p>')
+            if j["status"] in ("queued", "running"):
+                body = '<meta http-equiv="refresh" content="4">' + body
+            return page(f"Job {jid}", body)
+        rows = c.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 40").fetchall()
+    live = any(r["status"] in ("queued", "running") for r in rows)
+    trs = "".join(f'<tr><td><a href="/jobs/{r["id"]}">#{r["id"]}</a></td><td>{E(r["type"])}</td><td>{E(r["date"])}</td>'
+                  f'<td>{E(r["status"])}</td><td>{E(r["result"] or "")}</td><td>{E(r["created_at"] or "")}</td></tr>' for r in rows) \
+        or "<tr><td>No jobs yet.</td></tr>"
+    body = (('<meta http-equiv="refresh" content="5">' if live else "") +
+            f"<h1>Jobs</h1><table><tr><th>ID</th><th>Type</th><th>Date</th><th>Status</th><th>Result</th><th>Queued</th></tr>{trs}</table>")
+    return page("Jobs", body)
+
+
+def render_card(s, token):
+    q = s["queue"]
+    if not s["pack"] or (q and q["status"] in ("Approved", "Publishing", "Published", "Held")):
+        return ""
+    script_ok = s["script"] and s["script"]["decision"] == "Approved"
+    if not (script_ok or (q and q["status"] == "Changes requested")):
+        return '<div class="card meta">Approve the script to enable rendering.</div>'
+    motif = ('<label class="meta">Motif <select name="motif"><option value="">auto</option>'
+             '<option>rays</option><option>circuit</option></select></label> ' if s["row"].get("format") != "Reel" else "")
+    label = "Re-render media" if s["media"] else "Render media"
+    return (f'<form class="review" method="post" action="/job/render"><h3>Generate on server</h3>'
+            f'<input type="hidden" name="csrf" value="{token}"><input type="hidden" name="date" value="{E(s["date"])}">'
+            f'{motif}<button class="alt">{label}</button>'
+            f'<p class="meta">Takes about a minute. Result lands as "Awaiting approval"; you still approve it yourself. '
+            f'<a href="/jobs">See jobs</a></p></form>')
+
+
+def do_render(form):
+    d = form.get("date", "")
+    args = {"motif": form["motif"]} if form.get("motif") in ("rays", "circuit") else {}
+    return enqueue("render", d, args)
 
 
 # ---------- data ----------
@@ -371,7 +549,7 @@ def page(title, body, flash="", authed=True):
         s = SYNC
         when = s["at"].strftime("%H:%M") if s["at"] else "-"
         mark = "" if s["ok"] else "⚠ "
-        nav = (f'<a href="/">Board</a><a href="/agents">Agents</a><a href="/activity">Activity</a>'
+        nav = (f'<a href="/">Board</a><a href="/agents">Agents</a><a href="/activity">Activity</a><a href="/jobs">Jobs</a>'
                f'<a href="/v2/">New desk (v2)</a>'
                f'<span class="sync">{mark}{E(s["msg"])} · {when} IST</span>')
     fl = f'<div class="flash">{E(flash)}</div>' if flash else ""
@@ -570,7 +748,7 @@ def story_page(date, token, flash=""):
                     f'<textarea name="note" rows="3" placeholder="Note for the draft agent (needed when asking for changes)"></textarea>'
                     f'<button name="decision" value="Approved">Approve script</button>'
                     f'<button class="alt" name="decision" value="Changes requested">Ask for changes</button></form>')
-    right = ["<h3>Media</h3>"]
+    right = [render_card(s, token), "<h3>Media</h3>"]
     if s["kind"] == "video":
         right.append(f'<video controls playsinline preload="metadata" src="/media/{quote(s["media"][0])}"></video>')
     elif s["kind"] == "images":
@@ -802,7 +980,10 @@ def do_review(form):
     reviews.append(dict(date=date, stage=stage, decision=decision, note=note,
                         at_ist=now().strftime("%Y-%m-%d %H:%M")))
     write_csv("review/reviews.csv", REVIEW_FIELDS, reviews)
-    return f"{stage.capitalize()} {decision.lower()}. " + commit_push(f"review: {date} {stage} {decision}", paths)
+    msg = f"{stage.capitalize()} {decision.lower()}. " + commit_push(f"review: {date} {stage} {decision}", paths)
+    if stage == "video" and decision == "Changes requested":
+        msg += " " + enqueue("render", date)
+    return msg
 
 
 def do_agent_save(form):
@@ -1083,6 +1264,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(agents_page(token, qs.get("f", ""), flash))
         if u.path == "/activity":
             return self.send_html(activity_page())
+        if u.path == "/jobs" or re.fullmatch(r"/jobs/\d+", u.path):
+            h = jobs_page(int(u.path[6:]) if u.path != "/jobs" else None)
+            return self.send_html(h) if h else self.send_error(404)
         if u.path.startswith("/media/"):
             from urllib.parse import unquote
             return self.serve_media(unquote(u.path[7:]))
@@ -1122,6 +1306,9 @@ class Handler(BaseHTTPRequestHandler):
             msg, ok = do_edit(form)
             d = quote(form.get("date", ""))
             return self.redirect(f"/story/{d}{'' if ok else '/edit'}?m={quote(msg)}")
+        if u.path == "/job/render":
+            msg = do_render(form)
+            return self.redirect(f"/story/{quote(d)}?m={quote(msg)}")
         if u.path == "/agents":
             msg = do_agent_save(form)
             return self.redirect(f"/agents?f={quote(form.get('f',''))}&m={quote(msg)}")
@@ -1145,6 +1332,7 @@ def main():
         sys.exit("Set SLTW_PASSWORD and SLTW_SECRET (16+ characters) first; see webapp/DEPLOY.md")
     if GIT_SYNC:
         threading.Thread(target=sync_loop, daemon=True).start()
+    threading.Thread(target=worker_loop, daemon=True).start()
     print(f"SheLedTheWay board on http://127.0.0.1:{PORT}  repo={REPO}")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
 
