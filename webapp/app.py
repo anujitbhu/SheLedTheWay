@@ -417,6 +417,97 @@ def scan_requests():
             enqueue("answer", r.get("date") or "-", {"file": rel})
 
 
+# ---------- publishing controls ----------
+PAUSE_FLAG = Path(os.environ.get("SLTW_CONF_DIR", str(Path.home() / ".config/sheledtheway"))) / "publish.paused"
+DRY = {"at": "", "out": ""}
+ATTN = ("Held", "Failed", "Publishing")
+
+
+def publish_alerts():
+    out = []
+    if PAUSE_FLAG.exists():
+        out.append("Publishing is PAUSED: nothing will post until you resume.")
+    bad = [q for q in read_csv("publish/queue.csv", QUEUE_FIELDS) if q["status"].startswith(ATTN)]
+    if bad:
+        out.append(f"{len(bad)} post(s) need attention: " + ", ".join(f'{q["date"]} ({q["status"]})' for q in bad[:4]))
+    return out
+
+
+def publishing_page(token, flash=""):
+    queue = read_csv("publish/queue.csv", QUEUE_FIELDS)
+    paused = PAUSE_FLAG.exists()
+    since = PAUSE_FLAG.read_text().strip() if paused else ""
+    state = (f'<div class="card"><b>PAUSED</b> {E(since)}</div>' if paused else '<div class="card"><b>Active</b>: the publisher checks every 10 minutes and posts Approved rows when their slot arrives.</div>')
+
+    def form(action, label, date="", cls="alt", extra=""):
+        d = f'<input type="hidden" name="date" value="{E(date)}">' if date else ""
+        return (f'<form method="post" action="{action}" style="display:inline"><input type="hidden" name="csrf" value="{token}">{d}{extra}'
+                f'<button class="{cls}">{label}</button></form>')
+    ctl = (form("/publish/pause", "Resume publishing", extra='<input type="hidden" name="on" value="0">') if paused else
+           form("/publish/pause", "Pause all publishing", cls="no", extra='<input type="hidden" name="on" value="1">'))
+    ctl += " " + form("/publish/dryrun", "Dry run (posts nothing)")
+    rows = []
+    for q in sorted(queue, key=lambda x: x["date"], reverse=True):
+        if q["status"] == "Published":
+            continue
+        act = ""
+        if q["status"] == "Approved":
+            act = form("/publish/hold", "Hold", q["date"], "no")
+        elif q["status"] == "Held - by owner":
+            act = form("/publish/release", "Re-approve", q["date"],
+                       extra='<label class="meta"><input type="checkbox" name="confirm" value="1"> post it at its slot</label> ')
+        rows.append(f'<tr><td><a href="/story/{E(q["date"])}">{E(q["date"])}</a></td><td>{E(q["format"])}</td>'
+                    f'<td>{E(q["time_ist"])}</td><td>{E(q["status"])}</td><td>{act}</td></tr>')
+    last = read_csv("publish/log.csv")[-5:][::-1]
+    lrows = "".join(f'<tr><td>{E(r.get("date",""))}</td><td>{E(r.get("format",""))}</td><td>{E(r.get("published_at_ist",""))}</td>'
+                    f'<td><a href="{E(r.get("notes","")) if str(r.get("notes","")).startswith("http") else "#"}">{E(r.get("notes",""))}</a></td></tr>' for r in last)
+    dry = (f'<h3>Last dry run ({E(DRY["at"])})</h3><pre style="white-space:pre-wrap;background:#161018;color:#eee;padding:12px;border-radius:6px">{E(DRY["out"])}</pre>'
+           if DRY["at"] else "")
+    body = (f'<h1>Publishing</h1>{state}<p>{ctl}</p><h3>Queue (not yet published)</h3>'
+            f'<table><tr><th>Date</th><th>Format</th><th>Slot (IST)</th><th>Status</th><th></th></tr>{"".join(rows) or "<tr><td>Nothing queued.</td></tr>"}</table>'
+            f'{dry}<h3>Recently published</h3><table>{lrows or "<tr><td>None.</td></tr>"}</table>')
+    return page("Publishing", body, flash)
+
+
+def do_pause(form):
+    if form.get("on") == "1":
+        PAUSE_FLAG.parent.mkdir(parents=True, exist_ok=True)
+        PAUSE_FLAG.write_text(f"since {now().strftime('%Y-%m-%d %H:%M')} IST (set on the board)\n")
+        return "Publishing paused. Nothing will post until you resume."
+    PAUSE_FLAG.unlink(missing_ok=True)
+    return "Publishing resumed."
+
+
+def _set_status(date, expect, new, msg):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return "Bad request."
+    pull()
+    queue = read_csv("publish/queue.csv", QUEUE_FIELDS)
+    row = next((q for q in queue if q["date"] == date), None)
+    if not row or row["status"] != expect:
+        return f"Not changed: the row is {row['status'] if row else 'missing'}, not {expect}."
+    row["status"] = new
+    write_csv("publish/queue.csv", QUEUE_FIELDS, queue)
+    return msg + " " + commit_push(f"{'hold' if new.startswith('Held') else 'release'}: {date} by owner", ["publish/queue.csv"])
+
+
+def do_hold(form):
+    return _set_status(form.get("date", ""), "Approved", "Held - by owner", "Held; it will not post.")
+
+
+def do_release(form):
+    if form.get("confirm") != "1":
+        return "Tick the box to confirm it should post at its slot."
+    return _set_status(form.get("date", ""), "Held - by owner", "Approved", "Approved again.")
+
+
+def do_dryrun():
+    p = subprocess.run([sys.executable, "publish/instagram.py", "run", "--dry-run"], cwd=REPO, capture_output=True,
+                       text=True, timeout=120, env={**os.environ, "SLTW_GIT_SYNC": "0"})
+    DRY.update(at=now().strftime("%H:%M IST"), out=((p.stdout + p.stderr).strip() or "(no output)")[-3000:])
+    return "Dry run finished."
+
+
 # ---------- data ----------
 def now():
     return datetime.now(IST)
@@ -704,10 +795,14 @@ def page(title, body, flash="", authed=True):
         s = SYNC
         when = s["at"].strftime("%H:%M") if s["at"] else "-"
         mark = "" if s["ok"] else "⚠ "
-        nav = (f'<a href="/">Board</a><a href="/agents">Agents</a><a href="/activity">Activity</a><a href="/jobs">Jobs</a>'
+        nav = (f'<a href="/">Board</a><a href="/agents">Agents</a><a href="/activity">Activity</a><a href="/jobs">Jobs</a><a href="/publishing">Publishing</a>'
                f'<a href="/v2/">New desk (v2)</a>'
                f'<span class="sync">{mark}{E(s["msg"])} · {when} IST</span>')
     fl = f'<div class="flash">{E(flash)}</div>' if flash else ""
+    if authed:
+        al = publish_alerts()
+        if al:
+            fl = '<div class="flash" style="background:#fbe3e0;border-color:#c0392b"><a href="/publishing">' + E(" \u00b7 ".join(al)) + '</a></div>' + fl
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{E(title)} · SheLedTheWay</title><style>{CSS}</style></head><body>'
@@ -1419,6 +1514,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(agents_page(token, qs.get("f", ""), flash))
         if u.path == "/activity":
             return self.send_html(activity_page())
+        if u.path == "/publishing":
+            return self.send_html(publishing_page(token, flash))
         if u.path == "/jobs" or re.fullmatch(r"/jobs/\d+", u.path):
             h = jobs_page(int(u.path[6:]) if u.path != "/jobs" else None)
             return self.send_html(h) if h else self.send_error(404)
@@ -1461,6 +1558,11 @@ class Handler(BaseHTTPRequestHandler):
             msg, ok = do_edit(form)
             d = quote(form.get("date", ""))
             return self.redirect(f"/story/{d}{'' if ok else '/edit'}?m={quote(msg)}")
+        if u.path.startswith("/publish/"):
+            act = {"/publish/pause": do_pause, "/publish/hold": do_hold, "/publish/release": do_release,
+                   "/publish/dryrun": lambda f: do_dryrun()}.get(u.path)
+            if act:
+                return self.redirect(f"/publishing?m={quote(act(form))}")
         if u.path == "/job/render":
             msg = do_render(form)
             return self.redirect(f"/story/{quote(d)}?m={quote(msg)}")

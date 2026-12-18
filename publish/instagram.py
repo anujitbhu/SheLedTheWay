@@ -241,6 +241,9 @@ def cmd_refresh(cfg):
 
 
 def cmd_run(cfg, dry):
+    if not dry and (CONF / "publish.paused").exists():   # kill switch set on the board
+        print("PAUSED from the board: nothing published.")
+        return 0
     if os.environ.get("SLTW_GIT_SYNC", "1") != "0":
         git("pull", "--rebase", "--autostash")
     queue = read_csv("publish/queue.csv", QUEUE_FIELDS)
