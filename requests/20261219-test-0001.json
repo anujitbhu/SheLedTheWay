@@ -1,0 +1,16 @@
+{
+  "id": "20261219-test-0001",
+  "kind": "alternatives",
+  "date": "2026-12-07",
+  "section": "On-screen hook",
+  "pack": "packs/2026-12-07-ahilyabai-holkar.md",
+  "agent": "agents/2-factcheck-draft.md",
+  "instruction": "",
+  "current": "Her husband died in 1754. Thirteen years later, she took charge of Malwa.\nGold label: Ahilyabai Holkar · Ruler of Malwa\n\n## Voiceover — synchronized to scene changes\n00:00.00–00:06.00 — Her husband died in 1754. Thirteen years later, Ahilyabai Holkar took charge of Malwa.\n00:06.00–00:12.80 — Her fa",
+  "status": "answered",
+  "options": [
+    "Her husband died in 1754. She took charge of Malwa 13 years later.",
+    "Her husband died in 1754, leaving her with a challenge.",
+    "Her husband died in 1754. Thirteen years of grief, and then she took charge of Malwa."
+  ]
+}
