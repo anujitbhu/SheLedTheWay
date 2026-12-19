@@ -12,7 +12,7 @@ Settings come from the environment (see webapp/DEPLOY.md):
   SLTW_PORT      port on 127.0.0.1 (default 8787)
   SLTW_GIT_SYNC  "0" turns off git pull/commit/push (for local testing)
 """
-import csv, hashlib, hmac, html, io, json, mimetypes, os, re, sqlite3, subprocess, sys, threading, time
+import contextlib, csv, hashlib, hmac, html, io, json, mimetypes, os, re, sqlite3, subprocess, sys, threading, time
 from datetime import datetime, timedelta, timezone
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -91,11 +91,17 @@ RENDER_TIMEOUT = 900
 TECH_RE = re.compile(r"\b(chip|chips|semiconductor|processor|transistor|software|computer|compiler|AMD|NVIDIA|Cisco|IBM|ARM)\b", re.I)
 
 
+@contextlib.contextmanager
 def jdb():
+    """Commit on success and always close: sqlite3's own `with` leaves the connection (and its file handle) open."""
     JOBS_DB.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(JOBS_DB, timeout=30)
     c.row_factory = sqlite3.Row
-    return c
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
 
 
 def init_jobs():
