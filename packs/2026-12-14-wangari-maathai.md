@@ -5,12 +5,12 @@ Nairobi, 1977. Women plant trees. A movement begins.
 Gold label: Wangari Maathai · Nobel Peace Prize 2004
 
 ## Voiceover — synchronized to scene changes
-00:00.00 — 00:06.00 — Nairobi, 1977. Wangari Maathai starts a movement with Kenyan women and tree seedlings.
-00:06.00 — 00:12.00 — It is called the Green Belt Movement. The idea is simple: plant trees.
-00:12.00 — 00:19.00 — Over the years it grows into a campaign for the environment, for democracy and for peace.
-00:19.00 — 00:26.00 — By 2004 it has helped plant more than thirty million trees.
-00:26.00 — 00:34.00 — That year the Nobel Committee gives her the Peace Prize. She is the first African woman to receive it.
-00:34.00 — 00:40.00 — It began with a seedling. She led the way.
+00:00.00 — 00:08.00 — Nairobi, 1977. Wangari Maathai starts a movement with Kenyan women and tree seedlings.
+00:08.00 — 00:14.00 — It is called the Green Belt Movement. The idea is simple: plant trees.
+00:14.00 — 00:21.00 — Over the years it grows into a campaign for the environment, for democracy and for peace.
+00:21.00 — 00:28.00 — By 2004 it has helped plant more than thirty million trees.
+00:28.00 — 00:36.00 — That year the Nobel Committee gives her the Peace Prize. She is the first African woman to receive it.
+00:36.00 — 00:42.00 — It began with a seedling. She led the way.
 
 ## Caption
 Wangari Maathai began Kenya's Green Belt Movement in 1977 and won the 2004 Nobel Peace Prize.
@@ -30,6 +30,10 @@ Spoken keyword: Wangari Maathai, in the first sentence of the voiceover.
 Alt text: A deep-plum cover with the name Wangari Maathai in ivory above the text: Nairobi, 1977. Women plant trees. A movement begins.
 Hashtags: #WangariMaathai #GreenBeltMovement #NobelPeacePrize #SheLedTheWay
 Search check: Caption, cover and voiceover all name Wangari Maathai and the Green Belt Movement. Google suggestions and Instagram results were not checked this run; search volumes not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram's AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led Reel, deep plum and gold, rays motif. No portrait.
