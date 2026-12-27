@@ -5,13 +5,13 @@ Women in purdah could not see male lawyers. So she became their way in.
 Gold label: Cornelia Sorabji · India's first woman advocate
 
 ## Voiceover
-00:00.00–00:05.50 — Oxford, 1892. Cornelia Sorabji sits a law exam no woman has taken before.
-00:05.50–00:12.50 — She passes, but must wait years for her degree. In India, courts shut doors on her.
-00:12.50–00:18.00 — Many women live in purdah, unable to consult male lawyers.
-00:18.00–00:24.50 — In 1904 she wins a post as their legal adviser, guarding their property.
-00:24.50–00:30.50 — Her clients are women and children who could easily be cheated.
-00:30.50–00:37.00 — In 1923 the law changes, and she finally practises at the bar in Calcutta.
-00:37.00–00:42.50 — When a door is shut, find who needs you. She led the way.
+00:00.00–00:07.40 — Oxford, 1892. Cornelia Sorabji sits a law exam no woman has taken before.
+00:07.40–00:14.40 — She passes, but must wait years for her degree. In India, courts shut doors on her.
+00:14.40–00:19.90 — Many women live in purdah, unable to consult male lawyers.
+00:19.90–00:26.40 — In 1904 she wins a post as their legal adviser, guarding their property.
+00:26.40–00:32.40 — Her clients are women and children who could easily be cheated.
+00:32.40–00:38.90 — In 1923 the law changes, and she finally practises at the bar in Calcutta.
+00:38.90–00:44.40 — When a door is shut, find who needs you. She led the way.
 
 ## Caption
 Cornelia Sorabji, India's first woman advocate, served women who were not allowed to consult male lawyers.
@@ -33,6 +33,10 @@ Spoken keyword: Cornelia Sorabji — sentence two of the voiceover, after “Oxf
 Alt text: A text-led plum Reel cover reading “Women in purdah could not see male lawyers. So she became their way in.” with a small gold label “Cornelia Sorabji · India's first woman advocate”.
 Hashtags: #CorneliaSorabji #WomenInLaw #IndianHistory #SheLedTheWay
 Search check: Caption, on-screen label and voiceover all name Cornelia Sorabji. Google autocomplete showed: cornelia sorabji story, cornelia sorabji books. Instagram top-result captions were not checked; search volumes were not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led plum Reel with a curtain-and-law-book illustration. A portrait only if public-domain status is confirmed.
