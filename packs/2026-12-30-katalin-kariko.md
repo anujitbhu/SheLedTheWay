@@ -5,13 +5,13 @@ She left Hungary with cash sewn inside a teddy bear.
 Gold label: Katalin Karikó · mRNA scientist
 
 ## Voiceover
-00:00.00–00:05.00 — Hungary, 1985. Katalin Karikó's lab has run out of money.
-00:05.00–00:11.00 — She sells the family car and sews the cash into her daughter's teddy bear.
-00:11.00–00:17.00 — In America she works on messenger RNA, an idea few people believe in.
-00:17.00–00:23.50 — The grants do not come. In 1995, the University of Pennsylvania demotes her.
-00:23.50–00:30.50 — She keeps going. With Drew Weissman, she finds how to calm the harmful reaction mRNA causes.
-00:30.50–00:37.00 — That work helps make COVID vaccines possible. In 2023, they win the Nobel Prize.
-00:37.00–00:42.00 — Keep going before anyone cheers. She led the way.
+00:00.00–00:06.20 — Hungary, 1985. Katalin Karikó's lab has run out of money.
+00:06.20–00:12.20 — She sells the family car and sews the cash into her daughter's teddy bear.
+00:12.20–00:18.20 — In America she works on messenger RNA, an idea few people believe in.
+00:18.20–00:25.40 — The grants do not come. In 1995, the University of Pennsylvania demotes her.
+00:25.40–00:32.90 — She keeps going. With Drew Weissman, she finds how to calm the harmful reaction mRNA causes.
+00:32.90–00:40.10 — That work helps make COVID vaccines possible. In 2023, they win the Nobel Prize.
+00:40.10–00:45.10 — Keep going before anyone cheers. She led the way.
 
 ## Caption
 Katalin Karikó was demoted over her mRNA research, then won the 2023 Nobel Prize for it.
@@ -33,6 +33,10 @@ Spoken keyword: Katalin Karikó — sentence two of the voiceover, after “Hung
 Alt text: A text-led plum Reel cover reading “She left Hungary with cash sewn inside a teddy bear.” with a small gold label “Katalin Karikó · mRNA scientist”.
 Hashtags: #KatalinKariko #mRNA #WomenInScience #SheLedTheWay
 Search check: Caption, on-screen label and voiceover all name Katalin Karikó. Google autocomplete showed: katalin kariko nobel prize for what, katalin kariko upenn. Instagram top-result captions were not checked; search volumes were not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led plum Reel with a simple teddy bear and RNA strand illustration. She is a living person: no photo unless licensed.
