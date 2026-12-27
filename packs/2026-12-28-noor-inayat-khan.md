@@ -5,13 +5,13 @@ The Gestapo was closing in. She stayed on the radio.
 Gold label: Noor Inayat Khan · SOE radio operator
 
 ## Voiceover
-00:00.00–00:05.00 — Paris, 1943. Noor Inayat Khan is a secret radio operator.
-00:05.00–00:11.50 — That June, Britain flew her into occupied France, the first woman wireless operator sent there.
-00:11.50–00:17.00 — Soon the Germans start arresting the network she came to serve.
-00:17.00–00:23.00 — Before long she is the only radio operator left around Paris. She keeps transmitting.
-00:23.00–00:29.00 — In October she is betrayed and arrested. She gives her captors no information.
-00:29.00–00:36.00 — She was killed at Dachau in 1944, aged thirty, and later awarded the George Cross.
-00:36.00–00:41.00 — Guard what people trust you with. She led the way.
+00:00.00–00:06.50 — Paris, 1943. Noor Inayat Khan is a secret radio operator.
+00:06.50–00:13.10 — That June, Britain flew her into occupied France, the first woman wireless operator sent there.
+00:13.10–00:18.60 — Soon the Germans start arresting the network she came to serve.
+00:18.60–00:25.60 — Before long she is the only radio operator left around Paris. She keeps transmitting.
+00:25.60–00:31.80 — In October she is betrayed and arrested. She gives her captors no information.
+00:31.80–00:38.80 — She was killed at Dachau in 1944, aged thirty, and later awarded the George Cross.
+00:38.80–00:43.80 — Guard what people trust you with. She led the way.
 
 ## Caption
 Noor Inayat Khan stayed in occupied Paris as a secret radio operator while the Gestapo closed in.
@@ -33,6 +33,10 @@ Spoken keyword: Noor Inayat Khan — sentence two of the voiceover, after “Par
 Alt text: A text-led plum Reel cover reading “The Gestapo was closing in. She stayed on the radio.” with a small gold label “Noor Inayat Khan · SOE radio operator”.
 Hashtags: #NoorInayatKhan #WomenOfWW2 #SOE #SheLedTheWay
 Search check: Caption, on-screen label and voiceover all name Noor Inayat Khan. Google autocomplete showed: noor inayat khan spy name, noor inayat khan death. Instagram top-result captions were not checked; search volumes were not verified.
+
+## Media and disclosure notes
+- Narration uses generic Edge TTS (en-US-AriaNeural), not the owner-cloned voice; provisional until the owner accepts the voice or the approved clone is configured. It does not imitate the subject. Scene windows were lengthened to fit the spoken lines; wording unchanged.
+- Caption discloses AI-generated narration; use Instagram’s AI-audio disclosure control at publishing if available.
 
 ## Visual notes
 Text-led plum Reel with a radio-set and Paris rooftop illustration. A wartime portrait only if public-domain status is confirmed; IWM photos may carry licence terms.
